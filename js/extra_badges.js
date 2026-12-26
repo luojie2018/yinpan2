@@ -253,25 +253,26 @@ window.QM_XN16 = {"title":"玄女十六字诀","head":"进 曲 狱 丰 空 泣 �
 
   /* 宫格内部可能有覆盖层吃掉点击，改为文档级按坐标命中角标区域 */
   var tapInstalled = false;
-  var rectCache = null;      // 角标屏幕坐标缓存：避免每次点击都强制重排
+  var rectCache = null;      // 保留变量名兼容旧引用；实际命中判定改为实时取坐标
   function bindBadgeTap(box, g) {
     box.setAttribute('data-qm-g', g);
     if (tapInstalled) return;
     tapInstalled = true;
     var lastTap = 0;
     function hitBox(x, y) {
-      var list = rectCache;
-      if (!list) {
-        var els = document.querySelectorAll('.qm-badge[data-qm-g]');
-        list = [];
-        for (var k = 0; k < els.length; k++) {
-          list.push({ g: els[k].getAttribute('data-qm-g'), r: els[k].getBoundingClientRect() });
-        }
-        rectCache = list;
+      /* 以前用缓存坐标，页面滚动/换盘/弹窗后坐标会失真，导致点按钮（比如「玄女16诀」）
+         被误判成点宫格而弹出格局窗。这里改成实时取坐标，并限定必须落在九宫格区域内 */
+      var wrap = document.getElementById('panWrap');
+      if (wrap) {
+        var wr = wrap.getBoundingClientRect();
+        if (x < wr.left - 2 || x > wr.right + 2 || y < wr.top - 2 || y > wr.bottom + 2) return null;
       }
-      for (var i = 0; i < list.length; i++) {
-        var r = list[i].r;
-        if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 8 && y <= r.bottom + 8) return list[i];
+      var els = document.querySelectorAll('.qm-badge[data-qm-g]');
+      for (var i = 0; i < els.length; i++) {
+        var r = els[i].getBoundingClientRect();
+        if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 8 && y <= r.bottom + 8) {
+          return { g: els[i].getAttribute('data-qm-g'), r: r };
+        }
       }
       return null;
     }
@@ -281,6 +282,10 @@ window.QM_XN16 = {"title":"玄女十六字诀","head":"进 曲 狱 丰 空 泣 �
       if (Date.now() < coolUntil) {
         ev.stopPropagation();
         if (ev.cancelable) ev.preventDefault();
+        return;
+      }
+      if (document.getElementById('qmXnModal')) {
+        /* 玄女十六字诀窗开着时，不抢手势（遮罩本身会挡住下面的宫格，不会误弹格局窗） */
         return;
       }
       if (anModal) {
