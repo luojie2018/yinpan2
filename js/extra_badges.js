@@ -782,25 +782,39 @@ window.QM_XN16 = {"title":"玄女十六字诀","head":"进 曲 狱 丰 空 泣 �
     return true;
   }
 
-  function hookXuanNv() {
-    /* 内核在手机/桌面两套布局里可能各有一个 id=btnXuanNv 的按钮，
-       getElementById 只会拿到第一个（另一套里是隐藏的），所以全部扫一遍 */
-    var btns = document.querySelectorAll('[id="btnXuanNv"]');
-    for (var bi = 0; bi < btns.length; bi++) {
-      var btn = btns[bi];
-      if (btn.getAttribute('data-qm-xn') === '1') continue;
-      btn.setAttribute('data-qm-xn', '1');
+  /* 给某个按钮追加金色小「释」热区（同一按钮只加一次） */
+  function hookHelpBtn(id, fn, tag) {
+    var list = document.querySelectorAll('[id="' + id + '"]');
+    for (var k = 0; k < list.length; k++) {
+      var btn = list[k];
+      if (btn.getAttribute('data-qm-help') === '1') continue;
+      btn.setAttribute('data-qm-help', '1');
       var sp = document.createElement('span');
       sp.textContent = ' 释';
       sp.setAttribute('data-qm-xnhelp', '1');
       sp.style.cssText = 'font-size:10px;color:#d7ba6a;margin-left:2px;text-decoration:underline';
-      sp.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        if (ev.cancelable) ev.preventDefault();
-        openXnHelp();
-      });
+      (function (handler) {
+        sp.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (ev.cancelable) ev.preventDefault();
+          handler();
+        });
+      })(fn);
       btn.appendChild(sp);
     }
+  }
+
+  function openJkHelp() {
+    if (typeof window.showJinKouHelp === 'function') {
+      try { window.showJinKouHelp(); return true; } catch (e) {}
+    }
+    alert('金口诀详解数据未加载');
+    return false;
+  }
+
+  function hookXuanNv() {
+    hookHelpBtn('btnXuanNv', openXnHelp, 'xn');
+    hookHelpBtn('btnJinKou', openJkHelp, 'jk');
     if (xnBound) return;
     xnBound = true;
     document.addEventListener('click', function (ev) {
