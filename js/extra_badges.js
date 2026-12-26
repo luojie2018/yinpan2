@@ -702,6 +702,54 @@
     rectCache = null;
     applyColorMode();
     paintMaOutside();
+    hookXuanNv();
+  }
+
+  /* ---------- 玄女16诀「解释」入口 ----------
+     内核自带 window.showXuanNvHelp()（十六字诀全文详解），但界面上没有任何按钮调用它，
+     等于看不见。这里在「玄女16诀」按钮后面加一个金色「释」小热区，点它打开详解；
+     另外点盘面上的十六字（进曲狱丰空泣欹劫散破灵吾雷火风豹）也会打开详解。 */
+  var XN_SHORT = ['进', '曲', '狱', '丰', '空', '泣', '欹', '劫', '散', '破', '灵', '吾', '雷', '火', '风', '豹'];
+  var xnBound = false;
+
+  function openXnHelp() {
+    if (typeof window.showXuanNvHelp === 'function') {
+      try { window.showXuanNvHelp(); return true; } catch (e) {}
+    }
+    alert('详解数据未加载，请刷新页面后重试');
+    return false;
+  }
+
+  function hookXuanNv() {
+    var btn = document.getElementById('btnXuanNv');
+    if (btn && btn.getAttribute('data-qm-xn') !== '1') {
+      btn.setAttribute('data-qm-xn', '1');
+      var sp = document.createElement('span');
+      sp.textContent = ' 释';
+      sp.setAttribute('data-qm-xnhelp', '1');
+      sp.style.cssText = 'font-size:10px;color:#d7ba6a;margin-left:2px;text-decoration:underline';
+      sp.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (ev.cancelable) ev.preventDefault();
+        openXnHelp();
+      });
+      btn.appendChild(sp);
+    }
+    if (xnBound) return;
+    xnBound = true;
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || t.nodeType !== 1 || t.children.length) return;
+      if (t.getAttribute('data-qm-xnhelp') === '1') return;
+      var txt = (t.textContent || '').trim();
+      if (txt.length !== 1 || XN_SHORT.indexOf(txt) < 0) return;
+      var wrap = document.getElementById('panWrap');
+      if (!wrap || !wrap.contains(t)) return;
+      /* 只认单独成字的节点（宫里的干支是分散的 span，不会误命中） */
+      ev.stopPropagation();
+      if (ev.cancelable) ev.preventDefault();
+      openXnHelp();
+    }, true);
   }
 
   /* 颜色模式：关掉时靠 CSS 覆盖，避免反复重建 DOM */
