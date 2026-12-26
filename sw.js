@@ -1,5 +1,5 @@
 /* 离线缓存：首次打开后整包写入本地，之后完全断网也能用 */
-var CACHE = 'yinpan2-v1.10.25';
+var CACHE = 'yinpan2-v1.10.27';
 
 var ASSETS = [
   './',
